@@ -1,0 +1,31 @@
+log_water:
+  name: Log Water
+  description: Logs water consumption (in milliliters) to KiloCalm. This will add to your daily total.
+  fields:
+    amount_ml:
+      name: Amount (ml)
+      description: The amount of water consumed in milliliters (e.g. 250, 330).
+      example: 250
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 2000
+          step: 1
+          unit_of_measurement: ml
+
+log_weight:
+  name: Log Weight
+  description: Logs a new weight measurement to KiloCalm.
+  fields:
+    weight_kg:
+      name: Weight (kg)
+      description: Your current weight in kilograms.
+      example: 75.5
+      required: true
+      selector:
+        number:
+          min: 1.0
+          max: 300.0
+          step: 0.1
+          unit_of_measurement: kg
