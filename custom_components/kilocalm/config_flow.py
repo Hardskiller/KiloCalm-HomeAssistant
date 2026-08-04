@@ -7,6 +7,7 @@ import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
@@ -26,6 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_NAME, default="KiloCalm"): str,
         vol.Required(CONF_API_KEY): str,
         vol.Optional(CONF_ENVIRONMENT, default=ENV_PRODUCTION): vol.In([ENV_PRODUCTION, ENV_DEVELOPMENT]),
     }
@@ -52,8 +54,8 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     except aiohttp.ClientError as err:
         raise CannotConnect from err
 
-    # We just use a static title since it's a personal token
-    return {"title": "KiloCalm"}
+    # Use the provided name as the title for the integration entry
+    return {"title": data.get(CONF_NAME, "KiloCalm")}
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for KiloCalm."""

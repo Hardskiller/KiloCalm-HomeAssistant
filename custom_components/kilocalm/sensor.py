@@ -22,27 +22,30 @@ async def async_setup_entry(
     coordinator = hass.data[DOMAIN][entry.entry_id]
 
     entities = [
-        KiloCalmWaterSensor(coordinator, entry.entry_id),
-        KiloCalmWeightSensor(coordinator, entry.entry_id),
-        KiloCalmWeightTendencySensor(coordinator, entry.entry_id)
+        KiloCalmWaterSensor(coordinator, entry),
+        KiloCalmWeightSensor(coordinator, entry),
+        KiloCalmWeightTendencySensor(coordinator, entry)
     ]
     async_add_entities(entities)
 
 class KiloCalmWaterSensor(CoordinatorEntity, SensorEntity):
     """Representation of a KiloCalm Water Sensor."""
 
-    def __init__(self, coordinator: KiloCalmDataUpdateCoordinator, entry_id: str) -> None:
+    def __init__(self, coordinator: KiloCalmDataUpdateCoordinator, entry: ConfigEntry) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
+        entry_id = entry.entry_id
+        title = entry.title or "KiloCalm"
+        
         self._attr_unique_id = f"{entry_id}_water_today"
-        self._attr_name = "KiloCalm Water Today"
+        self._attr_name = f"{title} Water Today"
         self._attr_device_class = SensorDeviceClass.VOLUME
         self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         self._attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry_id)},
-            "name": "KiloCalm",
+            "name": title,
             "manufacturer": "KiloCalm",
             "model": "API Integration",
         }
@@ -58,18 +61,21 @@ class KiloCalmWaterSensor(CoordinatorEntity, SensorEntity):
 class KiloCalmWeightSensor(CoordinatorEntity, SensorEntity):
     """Representation of a KiloCalm Weight Sensor."""
 
-    def __init__(self, coordinator: KiloCalmDataUpdateCoordinator, entry_id: str) -> None:
+    def __init__(self, coordinator: KiloCalmDataUpdateCoordinator, entry: ConfigEntry) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
+        entry_id = entry.entry_id
+        title = entry.title or "KiloCalm"
+        
         self._attr_unique_id = f"{entry_id}_weight_latest"
-        self._attr_name = "KiloCalm Weight"
+        self._attr_name = f"{title} Weight"
         self._attr_device_class = SensorDeviceClass.WEIGHT
         self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_native_unit_of_measurement = UnitOfMass.KILOGRAMS
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry_id)},
-            "name": "KiloCalm",
+            "name": title,
             "manufacturer": "KiloCalm",
             "model": "API Integration",
         }
@@ -95,18 +101,21 @@ class KiloCalmWeightSensor(CoordinatorEntity, SensorEntity):
 class KiloCalmWeightTendencySensor(CoordinatorEntity, SensorEntity):
     """Representation of a KiloCalm Weight Tendency Sensor."""
 
-    def __init__(self, coordinator: KiloCalmDataUpdateCoordinator, entry_id: str) -> None:
+    def __init__(self, coordinator: KiloCalmDataUpdateCoordinator, entry: ConfigEntry) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
+        entry_id = entry.entry_id
+        title = entry.title or "KiloCalm"
+        
         self._attr_unique_id = f"{entry_id}_weight_tendency_7d"
-        self._attr_name = "KiloCalm Weight Tendency (7 Days)"
+        self._attr_name = f"{title} Weight Tendency (7 Days)"
         self._attr_device_class = SensorDeviceClass.WEIGHT
         self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_native_unit_of_measurement = UnitOfMass.KILOGRAMS
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry_id)},
-            "name": "KiloCalm",
+            "name": title,
             "manufacturer": "KiloCalm",
             "model": "API Integration",
         }
