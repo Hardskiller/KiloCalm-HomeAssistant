@@ -27,7 +27,6 @@ _LOGGER = logging.getLogger(__name__)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_NAME, default="KiloCalm"): str,
         vol.Required(CONF_API_KEY): str,
         vol.Optional(CONF_ENVIRONMENT, default=ENV_PRODUCTION): vol.In([ENV_PRODUCTION, ENV_DEVELOPMENT]),
     }
@@ -54,8 +53,21 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     except aiohttp.ClientError as err:
         raise CannotConnect from err
 
-    # Use the provided name as the title for the integration entry
-    return {"title": data.get(CONF_NAME, "KiloCalm")}
+    # Extract name from api_key if formatted as kc_base64(name:key)
+    title = "KiloCalm"
+    if api_key.startswith("kc_"):
+        try:
+            import base64
+            # Add padding if needed
+            b64_str = api_key[3:]
+            padded = b64_str + '=' * (4 - len(b64_str) % 4)
+            decoded = base64.b64decode(padded).decode('utf-8')
+            if ":" in decoded:
+                title = decoded.split(":")[0]
+        except Exception:
+            pass # Fallback to default title if decoding fails
+
+    return {"title": title}
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for KiloCalm."""
