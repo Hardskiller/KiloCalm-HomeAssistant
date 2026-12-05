@@ -2,11 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to KiloCalm",
+        "title": "Connect KiloCalm",
+        "description": "Pair Home Assistant with the KiloCalm app using a QR code, or enter an API key manually.",
+        "menu_options": {
+          "pair": "Pair with QR code",
+          "manual": "Enter API key"
+        }
+      },
+      "manual": {
+        "title": "Connect KiloCalm manually",
         "description": "Enter your KiloCalm API key. KiloCalm v0.0.3 is a beta release: the Development environment is selected by default because the Production API is not available yet.",
         "data": {
           "api_key": "API Key",
           "environment": "Environment"
+        }
+      },
+      "pair": {
+        "title": "Choose environment",
+        "description": "Choose the KiloCalm environment your app uses. Development is currently the beta environment; Production is the live account.",
+        "data": {
+          "environment": "Environment"
+        }
+      },
+      "pair_qr": {
+        "title": "Scan QR code",
+        "description": "Open the KiloCalm app, go to **Profile → Home Assistant / API keys**, and scan this QR code. Alternatively, enter the code **{code}** in the app.\n\nThe code is valid for {minutes} minutes. After scanning, tap **Submit** here.",
+        "data": {
+          "qr_code": "QR code"
         }
       }
     },
@@ -14,7 +36,9 @@
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
       "invalid_response": "The API response is missing the account id",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "pairing_pending": "The app has not confirmed the code yet. Scan the QR code and tap Submit again.",
+      "pairing_expired": "The code expired. A new QR code has been created – please scan it again."
     },
     "abort": {
       "already_configured": "This KiloCalm account is already configured"

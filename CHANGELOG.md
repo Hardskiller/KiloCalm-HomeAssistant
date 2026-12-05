@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.0.4
+
+### Added
+
+- QR pairing: show a short-lived QR code in Home Assistant and scan it with the
+  KiloCalm app (Profile → Home Assistant / API keys) instead of typing the API
+  key. The key is delivered over an outgoing HTTPS request during the
+  10-minute pairing window; no inbound connection to Home Assistant is needed.
+- The pairing code can also be entered manually in the app. It expires after
+  10 minutes and can be claimed only once.
+- New config-flow menu: QR pairing (default) or manual API key entry.
+- English and German translations for the new pairing steps and errors.
+
+### Security
+
+- The QR code contains the pairing code only, never the API key.
+- The API key is bound to a poll secret that Home Assistant keeps in memory and
+  that is never shown or scanned.
+- After the pairing window the key is no longer delivered, and expired pairing
+  requests are cleaned up.
+
 ## 0.0.3
 
 ### Added

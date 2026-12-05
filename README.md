@@ -1,13 +1,13 @@
 # KiloCalm Home Assistant Integration
 
-![Version](https://img.shields.io/badge/version-v0.0.3-blue)
+![Version](https://img.shields.io/badge/version-v0.0.4-blue)
 ![HACS](https://img.shields.io/badge/HACS-Custom_Component-orange)
 ![Home Assistant](https://img.shields.io/badge/Home_Assistant-%E2%89%A52024.11.0-blueviolet)
 
 Official Home Assistant integration for **KiloCalm** — nutrition, water, weight,
 and fasting (TRE) data, plus actions to log water and weight from automations.
 
-> **Beta notice (v0.0.3):** The Production API is currently frozen. The
+> **Beta notice (v0.0.4):** The Production API is currently frozen. The
 > integration therefore defaults to the **Development** environment. The
 > environment selector remains available and can be switched back to
 > Production without a code change once the Production API is live again.
@@ -24,7 +24,7 @@ and fasting (TRE) data, plus actions to log water and weight from automations.
 - **Languages:** English and German.
 - **Dashboards:** ready-to-use Lovelace YAML templates in `lovelace/`.
 
-Not included in v0.0.3: meal logging, points/levels, and fasting streak
+Not included in v0.0.4: meal logging, points/levels, and fasting streak
 sensors. The API does not expose those values for Home Assistant yet.
 
 ## Installation via HACS (custom repository)
@@ -35,7 +35,10 @@ sensors. The API does not expose those values for Home Assistant yet.
    **Integration**.
 4. Download the repository and restart Home Assistant.
 5. Go to **Settings → Devices & services → Add integration → KiloCalm**.
-6. Paste your KiloCalm API key. Generate it in your KiloCalm profile.
+6. Pair with the KiloCalm app: open **Profile → Home Assistant / API keys**,
+   tap **Scan QR code**, and scan the QR code shown by Home Assistant. You can
+   also enter the displayed short code manually. Alternatively, paste an API
+   key generated in your KiloCalm profile.
 
 The API key name becomes part of the device name and entity IDs, for example
 `sensor.kilocalm_john_water_today`. Name the key after the account (e.g.
@@ -83,6 +86,10 @@ Assistant runs in German, adjust them to the German IDs (for example
   Home Assistant.
 - The API key is stored in the Home Assistant config entry and redacted from
   diagnostics downloads.
+- QR pairing: the QR code contains only a short-lived pairing code, never the
+  API key. Home Assistant receives the key during the pairing window over an
+  outgoing HTTPS request and proves possession with a poll secret that is never
+  shown or scanned.
 - The integration sends requests only to `api.kilocalm.de` (Production) or
   `api-dev.kilocalm.de` (Development).
 
@@ -102,7 +109,7 @@ Offizielle Home Assistant Integration für **KiloCalm** – Ernährung, Wasser,
 Gewicht und Fasten (TRE), inklusive Aktionen zum Eintragen von Wasser und
 Gewicht aus Automationen.
 
-> **Beta-Hinweis (v0.0.3):** Die Production-API ist derzeit eingefroren. Die
+> **Beta-Hinweis (v0.0.4):** Die Production-API ist derzeit eingefroren. Die
 > Integration nutzt deshalb standardmäßig die **Development**-Umgebung. Die
 > Umgebungsauswahl bleibt erhalten und kann später ohne Codeänderung wieder
 > auf Production gestellt werden.
@@ -119,7 +126,7 @@ Gewicht aus Automationen.
 - **Sprachen:** Deutsch und Englisch.
 - **Dashboards:** fertige Lovelace-YAML-Vorlagen im Ordner `lovelace/`.
 
-In v0.0.3 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
+In v0.0.4 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
 Fasten-Streak-Sensoren. Diese Werte stellt die API für Home Assistant noch
 nicht bereit.
 
@@ -132,8 +139,11 @@ nicht bereit.
 4. Lade das Repository herunter und starte Home Assistant neu.
 5. Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen →
    KiloCalm**.
-6. Füge Deinen KiloCalm API-Key ein. Du kannst ihn in Deinem KiloCalm-Profil
-   erzeugen.
+6. Koppel die Integration mit der KiloCalm-App: Öffne **Profil → Home
+   Assistant / API-Keys**, tippe auf **QR-Code scannen** und scanne den von
+   Home Assistant angezeigten QR-Code. Alternativ kannst Du den angezeigten
+   Kurzcode manuell eingeben oder einen im KiloCalm-Profil erzeugten API-Key
+   einfügen.
 
 Der Name des API-Keys wird Teil des Gerätenamens und der Entity-IDs, z. B.
 `sensor.kilocalm_john_water_today`. Benenne den Key nach dem Konto (z. B.
@@ -180,6 +190,10 @@ deutscher Home-Assistant-Sprache passe sie entsprechend an (z. B.
   Hauptpasswort wird nie an Home Assistant übertragen.
 - Der API-Key wird im Home-Assistant-Config-Entry gespeichert und in
   Diagnostics-Downloads redigiert.
+- QR-Pairing: Der QR-Code enthält nur einen kurzlebigen Pairing-Code, nie den
+  API-Key. Home Assistant erhält den Key während des Pairing-Fensters über eine
+  ausgehende HTTPS-Anfrage und weist sich mit einem Poll-Secret aus, das nie
+  angezeigt oder gescannt wird.
 - Die Integration spricht ausschließlich mit `api.kilocalm.de` (Production)
   oder `api-dev.kilocalm.de` (Development).
 

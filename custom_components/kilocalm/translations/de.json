@@ -2,11 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "Mit KiloCalm verbinden",
+        "title": "KiloCalm verbinden",
+        "description": "Koppel Home Assistant per QR-Code mit der KiloCalm-App oder gib einen API-Key manuell ein.",
+        "menu_options": {
+          "pair": "Mit QR-Code koppeln",
+          "manual": "API-Key eingeben"
+        }
+      },
+      "manual": {
+        "title": "KiloCalm manuell verbinden",
         "description": "Gib Deinen KiloCalm API-Key ein. KiloCalm v0.0.3 ist eine Beta-Version: Die Umgebung „Development“ ist standardmäßig ausgewählt, weil die Production-API noch nicht verfügbar ist.",
         "data": {
           "api_key": "API-Key",
           "environment": "Umgebung"
+        }
+      },
+      "pair": {
+        "title": "Umgebung wählen",
+        "description": "Wähle die KiloCalm-Umgebung, die auch Deine App nutzt. Development ist aktuell die Beta-Umgebung, Production das Live-Konto.",
+        "data": {
+          "environment": "Umgebung"
+        }
+      },
+      "pair_qr": {
+        "title": "QR-Code scannen",
+        "description": "Öffne die KiloCalm-App unter **Profil → Home Assistant / API-Keys** und scanne diesen QR-Code. Alternativ kannst Du den Code **{code}** in der App eingeben.\n\nDer Code ist {minutes} Minuten gültig. Tippe nach dem Scannen hier auf **Absenden**.",
+        "data": {
+          "qr_code": "QR-Code"
         }
       }
     },
@@ -14,7 +36,9 @@
       "cannot_connect": "Verbindung fehlgeschlagen",
       "invalid_auth": "Ungültige Authentifizierung",
       "invalid_response": "Die API-Antwort enthält keine Account-ID",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "pairing_pending": "Die App hat den Code noch nicht bestätigt. Scanne den QR-Code und tippe erneut auf Absenden.",
+      "pairing_expired": "Der Code ist abgelaufen. Es wurde ein neuer QR-Code erzeugt – bitte erneut scannen."
     },
     "abort": {
       "already_configured": "Dieses KiloCalm-Konto ist bereits konfiguriert"
