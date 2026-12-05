@@ -27,3 +27,6 @@
   Production environment remains selectable and can become the default once
   the Production API is available again.
 - Minimum supported Home Assistant version is 2024.11.0.
+- Removed the redundant `aiohttp` manifest requirement and declared a
+  config-entry-only `CONFIG_SCHEMA`.
+- Normalized the brand icon to the required 256×256 size.
