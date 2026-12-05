@@ -1,0 +1,27 @@
+type: vertical-stack
+title: Basis-Tracker
+cards:
+  - type: horizontal-stack
+    cards:
+      - type: entity
+        entity: sensor.kilocalm_john_water_today
+        name: Wasser
+        icon: mdi:cup-water
+      - type: button
+        name: Wasser hinzufügen (250ml)
+        icon: mdi:water-plus
+        tap_action:
+          action: call-service
+          service: kilocalm.log_water
+          data:
+            amount_ml: 250
+  - type: horizontal-stack
+    cards:
+      - type: entity
+        entity: sensor.kilocalm_john_weight
+        name: Gewicht
+        icon: mdi:scale-bathroom
+      - type: entity
+        entity: sensor.kilocalm_john_weight_tendency_7_days
+        name: Tendenz (7T)
+        icon: mdi:chart-line

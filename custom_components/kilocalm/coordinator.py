@@ -1,37 +1,68 @@
 """DataUpdateCoordinator for the KiloCalm integration."""
-from datetime import timedelta
-import json
-import aiohttp
 
-from homeassistant.core import HomeAssistant
+from __future__ import annotations
+
+import json
+from datetime import timedelta
+from typing import Any
+
+import aiohttp
+import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
 )
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
-    DOMAIN, 
-    LOGGER, 
-    CONF_API_KEY, 
-    CONF_ENVIRONMENT, 
-    ENV_PRODUCTION, 
-    API_BASE_URL_PROD, 
-    API_BASE_URL_DEV, 
-    UPDATE_INTERVAL_MINUTES
+    API_BASE_URL_DEV,
+    API_BASE_URL_PROD,
+    CONF_API_KEY,
+    CONF_ENVIRONMENT,
+    DEFAULT_ENVIRONMENT,
+    DOMAIN,
+    ENV_PRODUCTION,
+    LOGGER,
+    UPDATE_INTERVAL_MINUTES,
 )
 
-class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator):
+
+class KiloCalmAuthError(HomeAssistantError):
+    """The API key is invalid or revoked."""
+
+
+class KiloCalmRateLimitError(HomeAssistantError):
+    """The KiloCalm API rate limit was hit."""
+
+
+class KiloCalmServerError(HomeAssistantError):
+    """The KiloCalm API returned a server error."""
+
+
+class KiloCalmConnectionError(HomeAssistantError):
+    """The KiloCalm API could not be reached."""
+
+
+class KiloCalmRequestError(HomeAssistantError):
+    """The KiloCalm API rejected the request."""
+
+
+class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Class to manage fetching KiloCalm data."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize."""
-        self.api_key = entry.data[CONF_API_KEY]
-        self.env = entry.data.get(CONF_ENVIRONMENT, ENV_PRODUCTION)
-        self.base_url = API_BASE_URL_PROD if self.env == ENV_PRODUCTION else API_BASE_URL_DEV
+        self.api_key: str = entry.data[CONF_API_KEY]
+        self.env: str = entry.data.get(CONF_ENVIRONMENT, DEFAULT_ENVIRONMENT)
+        self.base_url: str = (
+            API_BASE_URL_PROD if self.env == ENV_PRODUCTION else API_BASE_URL_DEV
+        )
         self.session = async_get_clientsession(hass)
-        self._last_known_data = None
+        self._last_known_data: dict[str, Any] | None = None
+        self.user_id: str | None = entry.unique_id
 
         super().__init__(
             hass,
@@ -40,31 +71,121 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(minutes=UPDATE_INTERVAL_MINUTES),
         )
 
-    async def _async_update_data(self):
-        """Fetch data from KiloCalm API."""
-        try:
-            headers = {
-                "Authorization": f"Bearer {self.api_key}",
-                "Accept": "application/json"
-            }
-            async with self.session.get(f"{self.base_url}/summary", headers=headers, timeout=10) as response:
-                if response.status == 401:
-                    raise UpdateFailed("Invalid API Key or API Key revoked.")
-                
-                # If rate limited (429) or server error, fallback to last known data
-                if response.status in (429, 500, 502, 503, 504):
-                    LOGGER.warning(f"KiloCalm API returned {response.status}. Using last known data if available.")
-                    if self._last_known_data:
-                        return self._last_known_data
-                    raise UpdateFailed(f"API returned {response.status} and no previous data available.")
-                
-                response.raise_for_status()
-                data = await response.json()
-                self._last_known_data = data
-                return data
+    def _headers(self) -> dict[str, str]:
+        """Return the headers for the KiloCalm API."""
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
 
-        except aiohttp.ClientError as err:
-            LOGGER.warning(f"Connection error to KiloCalm API: {err}")
-            if self._last_known_data:
+    async def _async_request(
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Make a request to the KiloCalm API and map failures to HA errors."""
+        url = f"{self.base_url}{path}"
+        try:
+            async with self.session.request(
+                method,
+                url,
+                headers=self._headers(),
+                json=payload,
+                timeout=10,
+            ) as response:
+                body = await response.text()
+                if response.status == 401:
+                    raise KiloCalmAuthError("KiloCalm API key is invalid or revoked.")
+                if response.status == 403:
+                    raise KiloCalmRequestError(
+                        "KiloCalm API denied the request (HTTP 403)."
+                    )
+                if response.status == 429:
+                    raise KiloCalmRateLimitError("KiloCalm API rate limit exceeded.")
+                if response.status >= 500:
+                    raise KiloCalmServerError(
+                        f"KiloCalm API is unavailable (HTTP {response.status})."
+                    )
+                if response.status >= 400:
+                    message = _error_message(body) or f"HTTP {response.status}"
+                    raise KiloCalmRequestError(
+                        f"KiloCalm API rejected the request: {message}"
+                    )
+                if not body:
+                    return {}
+                try:
+                    decoded = json.loads(body)
+                except ValueError:
+                    return {}
+                return decoded if isinstance(decoded, dict) else {}
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise KiloCalmConnectionError(
+                f"Error communicating with the KiloCalm API: {err}"
+            ) from err
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Fetch data from the KiloCalm API."""
+        try:
+            data = await self._async_request("GET", "/summary")
+            user_id = data.get("user_id")
+            if not isinstance(user_id, str) or not user_id:
+                raise UpdateFailed("KiloCalm API did not return a stable user_id.")
+            self.user_id = user_id
+            self._last_known_data = data
+            return data
+        except (KiloCalmAuthError, KiloCalmRequestError, UpdateFailed) as err:
+            raise UpdateFailed(str(err)) from err
+        except (
+            KiloCalmRateLimitError,
+            KiloCalmServerError,
+            KiloCalmConnectionError,
+        ) as err:
+            if self._last_known_data is not None:
+                LOGGER.warning(
+                    "KiloCalm API request failed (%s); using last known data",
+                    err,
+                )
                 return self._last_known_data
-            raise UpdateFailed(f"Error communicating with API: {err}") from err
+            raise UpdateFailed(str(err)) from err
+
+    async def async_log_water(self, amount_ml: int) -> None:
+        """Log water to KiloCalm."""
+        await self._async_request("POST", "/water", {"amount_ml": amount_ml})
+
+    async def async_log_weight(
+        self, weight_kg: float, measured_at: str | None = None
+    ) -> None:
+        """Log a weight measurement to KiloCalm."""
+        await self._async_request(
+            "POST",
+            "/weight",
+            {
+                "weight_kg": weight_kg,
+                "measured_at": measured_at or dt_util.now().isoformat(),
+            },
+        )
+
+    async def async_toggle_tre(self, active: bool) -> None:
+        """Start or end the KiloCalm fasting (TRE) session."""
+        await self._async_request(
+            "POST",
+            "/tre/toggle",
+            {"state": "on" if active else "off"},
+        )
+
+
+def _error_message(body: str) -> str | None:
+    """Extract the API error message from a response body, if present."""
+    if not body:
+        return None
+    try:
+        decoded = json.loads(body)
+    except ValueError:
+        return None
+    if isinstance(decoded, dict):
+        message = decoded.get("error")
+        if isinstance(message, str):
+            return message
+    return None

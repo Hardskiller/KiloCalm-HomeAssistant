@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to KiloCalm",
+        "description": "Enter your KiloCalm API key. KiloCalm v0.0.3 is a beta release: the Development environment is selected by default because the Production API is not available yet.",
+        "data": {
+          "api_key": "API Key",
+          "environment": "Environment"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "invalid_response": "The API response is missing the account id",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This KiloCalm account is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure KiloCalm",
+        "description": "Update your API key or environment. Switching to a different KiloCalm account is not supported here.",
+        "data": {
+          "api_key": "API Key",
+          "environment": "Environment"
+        }
+      }
+    },
+    "error": {
+      "account_mismatch": "This API key belongs to a different KiloCalm account",
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "invalid_response": "The API response is missing the account id",
+      "unknown": "Unexpected error"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "water_today": {
+        "name": "Water today"
+      },
+      "weight": {
+        "name": "Weight"
+      },
+      "weight_tendency_7d": {
+        "name": "Weight tendency (7 days)"
+      },
+      "calories_today": {
+        "name": "Calories today"
+      },
+      "protein_today": {
+        "name": "Protein today"
+      },
+      "carbs_today": {
+        "name": "Carbs today"
+      },
+      "fat_today": {
+        "name": "Fat today"
+      },
+      "tre_session": {
+        "name": "Fasting since"
+      }
+    },
+    "switch": {
+      "tre_session_active": {
+        "name": "Fasting active"
+      }
+    }
+  },
+  "services": {
+    "log_water": {
+      "name": "Log water",
+      "description": "Logs water consumption (in milliliters) to KiloCalm. This adds to the daily total.",
+      "fields": {
+        "amount_ml": {
+          "name": "Amount (ml)",
+          "description": "The amount of water consumed in milliliters (e.g. 250, 330)."
+        },
+        "device_id": {
+          "name": "KiloCalm device",
+          "description": "Optional when only one KiloCalm account is configured."
+        },
+        "config_entry_id": {
+          "name": "KiloCalm account",
+          "description": "Optional when only one KiloCalm account is configured."
+        }
+      }
+    },
+    "log_weight": {
+      "name": "Log weight",
+      "description": "Logs a new weight measurement to KiloCalm.",
+      "fields": {
+        "weight_kg": {
+          "name": "Weight (kg)",
+          "description": "Your current weight in kilograms."
+        },
+        "device_id": {
+          "name": "KiloCalm device",
+          "description": "Optional when only one KiloCalm account is configured."
+        },
+        "config_entry_id": {
+          "name": "KiloCalm account",
+          "description": "Optional when only one KiloCalm account is configured."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_target": {
+      "message": "No KiloCalm account is configured."
+    },
+    "multiple_targets": {
+      "message": "Multiple KiloCalm accounts are configured. Select a device or config entry."
+    },
+    "unknown_target": {
+      "message": "The selected target is not a KiloCalm account."
+    },
+    "entry_not_loaded": {
+      "message": "The selected KiloCalm account is not loaded."
+    }
+  }
+}

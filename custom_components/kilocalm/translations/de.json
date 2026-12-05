@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit KiloCalm verbinden",
+        "description": "Gib Deinen KiloCalm API-Key ein. KiloCalm v0.0.3 ist eine Beta-Version: Die Umgebung „Development“ ist standardmäßig ausgewählt, weil die Production-API noch nicht verfügbar ist.",
+        "data": {
+          "api_key": "API-Key",
+          "environment": "Umgebung"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Ungültige Authentifizierung",
+      "invalid_response": "Die API-Antwort enthält keine Account-ID",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Dieses KiloCalm-Konto ist bereits konfiguriert"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "KiloCalm konfigurieren",
+        "description": "Aktualisiere Deinen API-Key oder die Umgebung. Der Wechsel zu einem anderen KiloCalm-Konto wird hier nicht unterstützt.",
+        "data": {
+          "api_key": "API-Key",
+          "environment": "Umgebung"
+        }
+      }
+    },
+    "error": {
+      "account_mismatch": "Dieser API-Key gehört zu einem anderen KiloCalm-Konto",
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Ungültige Authentifizierung",
+      "invalid_response": "Die API-Antwort enthält keine Account-ID",
+      "unknown": "Unerwarteter Fehler"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "water_today": {
+        "name": "Wasser (heute)"
+      },
+      "weight": {
+        "name": "Gewicht"
+      },
+      "weight_tendency_7d": {
+        "name": "Gewichtstendenz (7 Tage)"
+      },
+      "calories_today": {
+        "name": "Kalorien (heute)"
+      },
+      "protein_today": {
+        "name": "Eiweiß (heute)"
+      },
+      "carbs_today": {
+        "name": "Kohlenhydrate (heute)"
+      },
+      "fat_today": {
+        "name": "Fett (heute)"
+      },
+      "tre_session": {
+        "name": "Essenspause seit"
+      }
+    },
+    "switch": {
+      "tre_session_active": {
+        "name": "Essenspause aktiv"
+      }
+    }
+  },
+  "services": {
+    "log_water": {
+      "name": "Wasser eintragen",
+      "description": "Trägt die getrunkene Menge Wasser (in Millilitern) in KiloCalm ein. Wird zum Tagesziel addiert.",
+      "fields": {
+        "amount_ml": {
+          "name": "Menge (ml)",
+          "description": "Die getrunkene Menge in Millilitern (z.B. 250, 330)."
+        },
+        "device_id": {
+          "name": "KiloCalm-Gerät",
+          "description": "Optional, wenn nur ein KiloCalm-Konto konfiguriert ist."
+        },
+        "config_entry_id": {
+          "name": "KiloCalm-Konto",
+          "description": "Optional, wenn nur ein KiloCalm-Konto konfiguriert ist."
+        }
+      }
+    },
+    "log_weight": {
+      "name": "Gewicht eintragen",
+      "description": "Trägt eine neue Gewichtsmessung in KiloCalm ein.",
+      "fields": {
+        "weight_kg": {
+          "name": "Gewicht (kg)",
+          "description": "Dein aktuelles Gewicht in Kilogramm."
+        },
+        "device_id": {
+          "name": "KiloCalm-Gerät",
+          "description": "Optional, wenn nur ein KiloCalm-Konto konfiguriert ist."
+        },
+        "config_entry_id": {
+          "name": "KiloCalm-Konto",
+          "description": "Optional, wenn nur ein KiloCalm-Konto konfiguriert ist."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_target": {
+      "message": "Es ist kein KiloCalm-Konto konfiguriert."
+    },
+    "multiple_targets": {
+      "message": "Es sind mehrere KiloCalm-Konten konfiguriert. Wähle ein Gerät oder einen Config-Eintrag."
+    },
+    "unknown_target": {
+      "message": "Das ausgewählte Ziel ist kein KiloCalm-Konto."
+    },
+    "entry_not_loaded": {
+      "message": "Das ausgewählte KiloCalm-Konto ist nicht geladen."
+    }
+  }
+}

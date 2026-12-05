@@ -1,0 +1,73 @@
+title: KiloCalm Dashboard
+views:
+  - title: Übersicht
+    icon: mdi:leaf
+    badges: []
+    cards:
+      # --- Makros ---
+      - type: grid
+        columns: 4
+        square: true
+        title: Makros (Heute)
+        cards:
+          - type: entity
+            entity: sensor.kilocalm_john_calories_today
+            name: kcal
+            icon: mdi:food-apple
+          - type: entity
+            entity: sensor.kilocalm_john_protein_today
+            name: Eiweiß
+            icon: mdi:food-drumstick
+          - type: entity
+            entity: sensor.kilocalm_john_carbs_today
+            name: KH
+            icon: mdi:wheat
+          - type: entity
+            entity: sensor.kilocalm_john_fat_today
+            name: Fett
+            icon: mdi:butter
+            
+      # --- Essenspause ---
+      - type: vertical-stack
+        title: Essenspause
+        cards:
+          - type: entity
+            entity: sensor.kilocalm_john_fasting_since
+            name: Seit
+            icon: mdi:timer-outline
+          - type: button
+            entity: switch.kilocalm_john_fasting_active
+            name: Essenspause umschalten
+            icon: mdi:food-off
+            show_name: true
+            show_icon: true
+            show_state: true
+            
+      # --- Wasser & Gewicht ---
+      - type: vertical-stack
+        title: Basis-Tracker
+        cards:
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.kilocalm_john_water_today
+                name: Wasser
+                icon: mdi:cup-water
+              - type: button
+                name: Wasser hinzufügen (250ml)
+                icon: mdi:water-plus
+                tap_action:
+                  action: call-service
+                  service: kilocalm.log_water
+                  data:
+                    amount_ml: 250
+          - type: horizontal-stack
+            cards:
+              - type: entity
+                entity: sensor.kilocalm_john_weight
+                name: Gewicht
+                icon: mdi:scale-bathroom
+              - type: entity
+                entity: sensor.kilocalm_john_weight_tendency_7_days
+                name: Tendenz (7T)
+                icon: mdi:chart-line

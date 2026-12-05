@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+.venv_*/
+venv/
+
+# Home Assistant test artefacts
+tests/__pycache__/
+
+# macOS
+.DS_Store
+
+# Local secrets / editor files
+.env
+.idea/
+.vscode/

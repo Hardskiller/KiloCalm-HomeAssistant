@@ -1,0 +1,14 @@
+type: vertical-stack
+title: Essenspause
+cards:
+  - type: entity
+    entity: sensor.kilocalm_john_fasting_since
+    name: Seit
+    icon: mdi:timer-outline
+  - type: button
+    entity: switch.kilocalm_john_fasting_active
+    name: Essenspause umschalten
+    icon: mdi:food-off
+    show_name: true
+    show_icon: true
+    show_state: true

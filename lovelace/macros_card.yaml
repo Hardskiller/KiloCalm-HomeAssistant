@@ -1,0 +1,21 @@
+type: grid
+columns: 4
+square: true
+title: Makros (Heute)
+cards:
+  - type: entity
+    entity: sensor.kilocalm_john_calories_today
+    name: kcal
+    icon: mdi:food-apple
+  - type: entity
+    entity: sensor.kilocalm_john_protein_today
+    name: Eiweiß
+    icon: mdi:food-drumstick
+  - type: entity
+    entity: sensor.kilocalm_john_carbs_today
+    name: KH
+    icon: mdi:wheat
+  - type: entity
+    entity: sensor.kilocalm_john_fat_today
+    name: Fett
+    icon: mdi:butter

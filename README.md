@@ -1,29 +1,193 @@
 # KiloCalm Home Assistant Integration
 
-> **Status:** ✅ Deployed (v0.0.1)
-> **Typ:** HACS-Compatible Custom Component
-> **Repo:** `Hardskiller/KiloCalm-HomeAssistant`
-> **Mindest-HA-Version:** 2024.1.0
+![Version](https://img.shields.io/badge/version-v0.0.3-blue)
+![HACS](https://img.shields.io/badge/HACS-Custom_Component-orange)
+![Home Assistant](https://img.shields.io/badge/Home_Assistant-%E2%89%A52024.11.0-blueviolet)
 
-## Beschreibung
+Official Home Assistant integration for **KiloCalm** — nutrition, water, weight,
+and fasting (TRE) data, plus actions to log water and weight from automations.
 
-Offizielle Home Assistant Integration für KiloCalm. 
-Diese Version (v0.0.1) nutzt die sichere API-Key Authentifizierung und integriert sich nahtlos in dein KiloCalm Dashboard.
+> **Beta notice (v0.0.3):** The Production API is currently frozen. The
+> integration therefore defaults to the **Development** environment. The
+> environment selector remains available and can be switched back to
+> Production without a code change once the Production API is live again.
 
 ## Features
 
-- **Sensoren:** Gewicht, Kalorien, Protein, Fasten-Dauer, Fasten-Streak, Punkte, Level und Fasten-Status.
-- **Dienste:** Mahlzeiten loggen, Gewicht loggen, Fasten starten und beenden.
+- **Sensors:** water today, latest weight, 7-day weight tendency, calories,
+  protein, carbs, fat, and the start time of the active fasting session.
+- **Switch:** start and end the fasting (TRE) session.
+- **Services:** `kilocalm.log_water` and `kilocalm.log_weight`.
+- **Multi-account ready:** services can target a device or config entry. With a
+  single account, the target can be omitted.
+- **Options flow:** update the API key or environment later.
+- **Languages:** English and German.
+- **Dashboards:** ready-to-use Lovelace YAML templates in `lovelace/`.
 
-## Installation via HACS
+Not included in v0.0.3: meal logging, points/levels, and fasting streak
+sensors. The API does not expose those values for Home Assistant yet.
 
-1. Öffne Home Assistant und navigiere zu **HACS** -> **Integrationen**.
-2. Klicke oben rechts auf die drei Punkte und wähle **Benutzerdefinierte Repositories**.
-3. Füge die URL `https://github.com/Hardskiller/KiloCalm-HomeAssistant` als **Integration** hinzu.
-4. Klicke auf "Herunterladen" und starte Home Assistant neu.
-5. Gehe zu **Einstellungen -> Geräte & Dienste** und füge "KiloCalm" hinzu. Du wirst nach deinem API-Key gefragt.
+## Installation via HACS (custom repository)
+
+1. Open Home Assistant and go to **HACS → Integrations**.
+2. Open the three-dot menu and choose **Custom repositories**.
+3. Add `https://github.com/Hardskiller/KiloCalm-HomeAssistant` as an
+   **Integration**.
+4. Download the repository and restart Home Assistant.
+5. Go to **Settings → Devices & services → Add integration → KiloCalm**.
+6. Paste your KiloCalm API key. Generate it in your KiloCalm profile.
+
+The API key name becomes part of the device name and entity IDs, for example
+`sensor.kilocalm_john_water_today`. Name the key after the account (e.g.
+`john`) if you use the provided dashboards.
+
+## Services
+
+```yaml
+action: kilocalm.log_water
+data:
+  amount_ml: 250
+
+action: kilocalm.log_weight
+data:
+  weight_kg: 75.5
+```
+
+With multiple KiloCalm accounts, target the account explicitly:
+
+```yaml
+action: kilocalm.log_water
+data:
+  device_id: 0123456789abcdef
+  amount_ml: 250
+```
+
+`config_entry_id` is supported as an alternative to the device target. If more
+than one account exists and no target is given, the service fails with a clear
+validation error.
+
+## Lovelace dashboards
+
+The `lovelace/` directory contains templates for macros, fasting, and
+water/weight. The templates use `_john_` as a placeholder. Replace `john` with
+the name you used for the API key.
+
+Entity IDs are generated in your Home Assistant language. The templates use
+English IDs (for example `sensor.kilocalm_john_water_today`). If your Home
+Assistant runs in German, adjust them to the German IDs (for example
+`sensor.kilocalm_john_wasser_heute`) or rename the entities once.
+
+## Security
+
+- Authentication uses a KiloCalm API key; your master password is never sent to
+  Home Assistant.
+- The API key is stored in the Home Assistant config entry and redacted from
+  diagnostics downloads.
+- The integration sends requests only to `api.kilocalm.de` (Production) or
+  `api-dev.kilocalm.de` (Development).
+
+## Development
+
+The source of truth is the private KiloCalm monorepo. This repository is a
+read-only release mirror. Please open issues here; see `CONTRIBUTING.md`.
+
+The integration requires Home Assistant **2024.11.0** or newer, because it uses
+the modern options-flow API.
+
+---
+
+# KiloCalm Home Assistant Integration (Deutsch)
+
+Offizielle Home Assistant Integration für **KiloCalm** – Ernährung, Wasser,
+Gewicht und Fasten (TRE), inklusive Aktionen zum Eintragen von Wasser und
+Gewicht aus Automationen.
+
+> **Beta-Hinweis (v0.0.3):** Die Production-API ist derzeit eingefroren. Die
+> Integration nutzt deshalb standardmäßig die **Development**-Umgebung. Die
+> Umgebungsauswahl bleibt erhalten und kann später ohne Codeänderung wieder
+> auf Production gestellt werden.
+
+## Funktionen
+
+- **Sensoren:** Wasser heute, aktuelles Gewicht, Gewichtstendenz (7 Tage),
+  Kalorien, Eiweiß, Kohlenhydrate, Fett und Startzeit der aktiven Essenspause.
+- **Schalter:** Essenspause starten und beenden.
+- **Dienste:** `kilocalm.log_water` und `kilocalm.log_weight`.
+- **Multi-Account:** Dienste können auf ein Gerät oder einen Config-Eintrag
+  zielen. Bei nur einem Konto kann das Ziel entfallen.
+- **Options-Flow:** API-Key oder Umgebung nachträglich ändern.
+- **Sprachen:** Deutsch und Englisch.
+- **Dashboards:** fertige Lovelace-YAML-Vorlagen im Ordner `lovelace/`.
+
+In v0.0.3 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
+Fasten-Streak-Sensoren. Diese Werte stellt die API für Home Assistant noch
+nicht bereit.
+
+## Installation über HACS (Custom Repository)
+
+1. Öffne Home Assistant und gehe zu **HACS → Integrationen**.
+2. Öffne das Drei-Punkte-Menü und wähle **Benutzerdefinierte Repositories**.
+3. Füge `https://github.com/Hardskiller/KiloCalm-HomeAssistant` als
+   **Integration** hinzu.
+4. Lade das Repository herunter und starte Home Assistant neu.
+5. Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen →
+   KiloCalm**.
+6. Füge Deinen KiloCalm API-Key ein. Du kannst ihn in Deinem KiloCalm-Profil
+   erzeugen.
+
+Der Name des API-Keys wird Teil des Gerätenamens und der Entity-IDs, z. B.
+`sensor.kilocalm_john_water_today`. Benenne den Key nach dem Konto (z. B.
+`john`), wenn Du die mitgelieferten Dashboards nutzt.
+
+## Dienste
+
+```yaml
+action: kilocalm.log_water
+data:
+  amount_ml: 250
+
+action: kilocalm.log_weight
+data:
+  weight_kg: 75.5
+```
+
+Bei mehreren KiloCalm-Konten das Konto explizit angeben:
+
+```yaml
+action: kilocalm.log_water
+data:
+  device_id: 0123456789abcdef
+  amount_ml: 250
+```
+
+Alternativ ist `config_entry_id` möglich. Gibt es mehrere Konten und kein Ziel,
+schlägt der Dienst mit einer klaren Validierungsfehlermeldung fehl.
+
+## Lovelace-Dashboards
+
+Der Ordner `lovelace/` enthält Vorlagen für Makros, Essenspause und
+Wasser/Gewicht. Die Vorlagen verwenden `_john_` als Platzhalter. Ersetze `john`
+durch den Namen, den Du für den API-Key verwendet hast.
+
+Entity-IDs werden in der Sprache Deiner Home-Assistant-Instanz erzeugt. Die
+Vorlagen nutzen englische IDs (z. B. `sensor.kilocalm_john_water_today`). Bei
+deutscher Home-Assistant-Sprache passe sie entsprechend an (z. B.
+`sensor.kilocalm_john_wasser_heute`) oder benenne die Entitäten einmalig um.
 
 ## Sicherheit
 
-- **API-Keys:** Die Authentifizierung erfolgt über sichere API-Keys, die du im KiloCalm Profil generieren kannst.
-- Keine Übertragung deines Haupt-Passworts an Home Assistant.
+- Die Authentifizierung erfolgt über einen KiloCalm API-Key; Dein
+  Hauptpasswort wird nie an Home Assistant übertragen.
+- Der API-Key wird im Home-Assistant-Config-Entry gespeichert und in
+  Diagnostics-Downloads redigiert.
+- Die Integration spricht ausschließlich mit `api.kilocalm.de` (Production)
+  oder `api-dev.kilocalm.de` (Development).
+
+## Entwicklung
+
+Die Quelle der Wahrheit ist das private KiloCalm-Monorepo. Dieses Repository
+ist ein Read-only-Release-Spiegel. Bitte erstelle Issues hier; siehe
+`CONTRIBUTING.md`.
+
+Die Integration benötigt Home Assistant **2024.11.0** oder neuer, da sie die
+moderne Options-Flow-API verwendet.

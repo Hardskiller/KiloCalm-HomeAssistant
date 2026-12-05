@@ -1,4 +1,5 @@
 """Constants for the KiloCalm integration."""
+
 import logging
 
 DOMAIN = "kilocalm"
@@ -9,6 +10,11 @@ CONF_ENVIRONMENT = "environment"
 
 ENV_PRODUCTION = "Production"
 ENV_DEVELOPMENT = "Development"
+
+# v0.0.3 is a beta release while the Production API is frozen. The environment
+# selector stays in place so switching the default back to Production is a
+# one-line change once the Production API is live again.
+DEFAULT_ENVIRONMENT = ENV_DEVELOPMENT
 
 API_BASE_URL_PROD = "https://api.kilocalm.de/api/v1/ha"
 API_BASE_URL_DEV = "https://api-dev.kilocalm.de/api/v1/ha"
