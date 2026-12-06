@@ -3,7 +3,7 @@
   "name": "KiloCalm",
   "codeowners": ["@Hardskiller"],
   "config_flow": true,
-  "dependencies": ["frontend"],
+  "dependencies": ["frontend", "http"],
   "documentation": "https://kilocalm.de",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
