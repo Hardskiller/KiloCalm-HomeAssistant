@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.0.5
+
+### Added
+
+- Base identity: a `profile` sensor with gender, height, weight, body-fat
+  percentage, goal type, activity level, and targets, plus `calorie_goal`,
+  `protein_goal`, and `water_goal` sensors for automations.
+- New `GET /api/v1/ha/profile` backend contract. Accounts without any profile
+  data receive deterministic demo values marked with `source: fallback`.
+- Multi-user foundation: link a KiloCalm account to a Home Assistant person and
+  optionally share it with additional people in the integration options.
+- WebSocket API `kilocalm/identities/list` and `kilocalm/identities/subscribe`
+  with server-side visibility filtering for the identity dashboard.
+- New `custom:kilocalm-identities-card` with compact and detailed layouts,
+  responsive columns, a detail dialog, and a visual editor with drag-and-drop
+  reordering. The bundled card is registered automatically as a Lovelace
+  resource and respects the Home Assistant language and unit system.
+- New `custom:kilocalm-identities` dashboard strategy: an overview view plus
+  one view per identity with the detailed profile, macros, fasting, water, and
+  weight trackers. Views are generated per logged-in user, so permissions are
+  applied before any view is built.
+- Frontend build pipeline (Lit + TypeScript + Vite), Vitest unit tests, and CI
+  checks that the committed bundle matches the sources.
+
 ## 0.0.4
 
 ### Added

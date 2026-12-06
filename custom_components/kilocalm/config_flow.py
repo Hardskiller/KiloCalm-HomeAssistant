@@ -15,6 +15,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     QrCodeSelector,
     QrCodeSelectorConfig,
     QrErrorCorrectionLevel,
@@ -25,7 +27,9 @@ from .const import (
     API_BASE_URL_PROD,
     CONF_API_KEY,
     CONF_ENVIRONMENT,
+    CONF_PERSON_ENTITY,
     CONF_QR_CODE,
+    CONF_VISIBLE_TO,
     DEFAULT_ENVIRONMENT,
     DOMAIN,
     ENV_DEVELOPMENT,
@@ -75,6 +79,15 @@ def _qr_schema(code: str) -> vol.Schema:
             )
         }
     )
+
+
+def _as_entity_list(value: Any) -> list[str]:
+    """Normalize a single entity id or a selector list to a string list."""
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, str) and item]
+    return []
 
 
 async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
@@ -418,7 +431,16 @@ class KiloCalmOptionsFlowHandler(config_entries.OptionsFlow):
                     self.hass.config_entries.async_update_entry(
                         self.config_entry, **updates
                     )
-                    return self.async_create_entry(title="", data={})
+                    person_entity = user_input.get(CONF_PERSON_ENTITY)
+                    return self.async_create_entry(
+                        title="",
+                        data={
+                            CONF_PERSON_ENTITY: person_entity or None,
+                            CONF_VISIBLE_TO: _as_entity_list(
+                                user_input.get(CONF_VISIBLE_TO)
+                            ),
+                        },
+                    )
             except CannotConnect:
                 errors["base"] = "cannot_connect"
             except InvalidAuth:
@@ -429,20 +451,37 @@ class KiloCalmOptionsFlowHandler(config_entries.OptionsFlow):
                 _LOGGER.exception("Unexpected exception")
                 errors["base"] = "unknown"
 
-        options_schema = vol.Schema(
-            {
-                vol.Required(
-                    CONF_API_KEY,
-                    default=self.config_entry.data.get(CONF_API_KEY),
-                ): str,
-                vol.Optional(
-                    CONF_ENVIRONMENT,
-                    default=self.config_entry.data.get(
-                        CONF_ENVIRONMENT, DEFAULT_ENVIRONMENT
-                    ),
-                ): vol.In([ENV_DEVELOPMENT, ENV_PRODUCTION]),
-            }
+        options_fields: dict[Any, Any] = {
+            vol.Required(
+                CONF_API_KEY,
+                default=self.config_entry.data.get(CONF_API_KEY),
+            ): str,
+            vol.Optional(
+                CONF_ENVIRONMENT,
+                default=self.config_entry.data.get(
+                    CONF_ENVIRONMENT, DEFAULT_ENVIRONMENT
+                ),
+            ): vol.In([ENV_DEVELOPMENT, ENV_PRODUCTION]),
+        }
+
+        person_entity = self.config_entry.options.get(CONF_PERSON_ENTITY)
+        person_key = (
+            vol.Optional(CONF_PERSON_ENTITY, default=person_entity)
+            if person_entity
+            else vol.Optional(CONF_PERSON_ENTITY)
         )
+        options_fields[person_key] = EntitySelector(
+            EntitySelectorConfig(domain="person")
+        )
+
+        visible_to = self.config_entry.options.get(CONF_VISIBLE_TO, [])
+        options_fields[
+            vol.Optional(CONF_VISIBLE_TO, default=visible_to)
+        ] = EntitySelector(
+            EntitySelectorConfig(domain="person", multiple=True)
+        )
+
+        options_schema = vol.Schema(options_fields)
 
         return self.async_show_form(
             step_id="init", data_schema=options_schema, errors=errors

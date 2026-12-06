@@ -62,6 +62,7 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.session = async_get_clientsession(hass)
         self._last_known_data: dict[str, Any] | None = None
+        self._last_known_profile: dict[str, Any] | None = None
         self.user_id: str | None = entry.unique_id
 
         super().__init__(
@@ -125,6 +126,38 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 f"Error communicating with the KiloCalm API: {err}"
             ) from err
 
+    @property
+    def profile(self) -> dict[str, Any] | None:
+        """Return the normalized base identity, if the API provides it."""
+        if not self.data:
+            return None
+        profile = self.data.get("profile")
+        return profile if isinstance(profile, dict) else None
+
+    async def _async_fetch_profile(self) -> dict[str, Any] | None:
+        """Fetch the base identity, tolerating older/frozen APIs.
+
+        The summary endpoint is the compatibility baseline. If `/profile` is
+        not deployed yet (404), rate limited, or temporarily unavailable, the
+        integration keeps working with the last known profile.
+        """
+        try:
+            profile = await self._async_request("GET", "/profile")
+        except KiloCalmAuthError:
+            raise
+        except (
+            KiloCalmRequestError,
+            KiloCalmRateLimitError,
+            KiloCalmServerError,
+            KiloCalmConnectionError,
+        ) as err:
+            LOGGER.debug("KiloCalm profile endpoint unavailable: %s", err)
+            return self._last_known_profile
+
+        if not isinstance(profile, dict):
+            return self._last_known_profile
+        return profile
+
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from the KiloCalm API."""
         try:
@@ -133,6 +166,15 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not isinstance(user_id, str) or not user_id:
                 raise UpdateFailed("KiloCalm API did not return a stable user_id.")
             self.user_id = user_id
+
+            profile = await self._async_fetch_profile()
+            if profile is not None:
+                self._last_known_profile = profile
+            elif self._last_known_profile is not None:
+                profile = self._last_known_profile
+            if profile is not None:
+                data["profile"] = profile
+
             self._last_known_data = data
             return data
         except (KiloCalmAuthError, KiloCalmRequestError, UpdateFailed) as err:

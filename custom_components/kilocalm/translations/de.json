@@ -48,10 +48,16 @@
     "step": {
       "init": {
         "title": "KiloCalm konfigurieren",
-        "description": "Aktualisiere Deinen API-Key oder die Umgebung. Der Wechsel zu einem anderen KiloCalm-Konto wird hier nicht unterstützt.",
+        "description": "Aktualisiere Deinen API-Key oder die Umgebung und verknüpfe dieses Konto mit einer Home-Assistant-Person. Die Verknüpfung wird für Avatare und die Sichtbarkeit pro Benutzer im Dashboard genutzt.",
         "data": {
           "api_key": "API-Key",
-          "environment": "Umgebung"
+          "environment": "Umgebung",
+          "person_entity": "Home-Assistant-Person",
+          "visible_to": "Zusätzlich sichtbar für"
+        },
+        "data_description": {
+          "person_entity": "Die Person, die dieses KiloCalm-Konto repräsentiert. Wird für den persönlichen Dashboard-Modus benötigt.",
+          "visible_to": "Weitere Personen, die diese Identität in gemeinsamen Dashboards sehen dürfen."
         }
       }
     },
@@ -85,6 +91,18 @@
       },
       "fat_today": {
         "name": "Fett (heute)"
+      },
+      "profile": {
+        "name": "Basisidentität"
+      },
+      "calorie_goal": {
+        "name": "Kalorienziel"
+      },
+      "protein_goal": {
+        "name": "Proteinziel"
+      },
+      "water_goal": {
+        "name": "Wasserziel"
       },
       "tre_session": {
         "name": "Essenspause seit"

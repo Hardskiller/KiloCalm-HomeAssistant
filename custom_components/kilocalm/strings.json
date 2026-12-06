@@ -48,10 +48,16 @@
     "step": {
       "init": {
         "title": "Configure KiloCalm",
-        "description": "Update your API key or environment. Switching to a different KiloCalm account is not supported here.",
+        "description": "Update your API key or environment, and link this account to a Home Assistant person. The person link is used for avatars and for per-user dashboard visibility.",
         "data": {
           "api_key": "API Key",
-          "environment": "Environment"
+          "environment": "Environment",
+          "person_entity": "Home Assistant person",
+          "visible_to": "Also visible to"
+        },
+        "data_description": {
+          "person_entity": "The person that represents this KiloCalm account. Required for the personal dashboard mode.",
+          "visible_to": "Additional people who may see this identity in shared dashboards."
         }
       }
     },
@@ -85,6 +91,18 @@
       },
       "fat_today": {
         "name": "Fat today"
+      },
+      "profile": {
+        "name": "Base identity"
+      },
+      "calorie_goal": {
+        "name": "Calorie goal"
+      },
+      "protein_goal": {
+        "name": "Protein goal"
+      },
+      "water_goal": {
+        "name": "Water goal"
       },
       "tre_session": {
         "name": "Fasting since"

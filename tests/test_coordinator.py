@@ -27,6 +27,7 @@ from custom_components.kilocalm.coordinator import (
 )
 
 SUMMARY_URL = f"{API_BASE_URL_DEV}/summary"
+PROFILE_URL = f"{API_BASE_URL_DEV}/profile"
 USER_ID = "11111111-2222-3333-4444-555555555555"
 
 
@@ -52,6 +53,14 @@ async def test_refresh_sets_data_and_user_id(hass, aioclient_mock):
         SUMMARY_URL,
         json={"user_id": USER_ID, "water": {"today_ml": 750}},
     )
+    aioclient_mock.get(
+        PROFILE_URL,
+        json={
+            "user_id": USER_ID,
+            "display_name": "John",
+            "source": "profile",
+        },
+    )
     coordinator = _coordinator(hass)
 
     await coordinator.async_refresh()
@@ -59,6 +68,35 @@ async def test_refresh_sets_data_and_user_id(hass, aioclient_mock):
     assert coordinator.last_update_success is True
     assert coordinator.user_id == USER_ID
     assert coordinator.data["water"]["today_ml"] == 750
+    assert coordinator.profile["display_name"] == "John"
+
+
+async def test_refresh_tolerates_a_missing_profile_endpoint(hass, aioclient_mock):
+    """Older or frozen APIs without /profile keep the summary working."""
+    aioclient_mock.get(SUMMARY_URL, json={"user_id": USER_ID})
+    aioclient_mock.get(PROFILE_URL, status=404)
+    coordinator = _coordinator(hass)
+
+    await coordinator.async_refresh()
+
+    assert coordinator.last_update_success is True
+    assert "profile" not in coordinator.data
+    assert coordinator.profile is None
+
+
+async def test_refresh_keeps_last_known_profile_on_server_error(
+    hass, aioclient_mock
+):
+    """A transient profile failure does not drop the cached identity."""
+    aioclient_mock.get(SUMMARY_URL, json={"user_id": USER_ID})
+    aioclient_mock.get(PROFILE_URL, status=500)
+    coordinator = _coordinator(hass)
+    coordinator._last_known_profile = {"display_name": "Cached", "source": "profile"}
+
+    await coordinator.async_refresh()
+
+    assert coordinator.last_update_success is True
+    assert coordinator.profile["display_name"] == "Cached"
 
 
 async def test_refresh_fails_without_user_id(hass, aioclient_mock):

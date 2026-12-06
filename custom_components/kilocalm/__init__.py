@@ -7,11 +7,14 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_IDENTITIES_UPDATED
 from .coordinator import KiloCalmDataUpdateCoordinator
+from .frontend import async_setup_frontend
 from .services import async_setup_services
+from .websocket_api import async_setup_websocket_api
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.SWITCH]
 
@@ -20,6 +23,8 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the KiloCalm integration."""
+    async_setup_websocket_api(hass)
+    await async_setup_frontend(hass)
     await async_setup_services(hass)
     return True
 
@@ -47,11 +52,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
+    # Push fresh identity data to dashboard subscribers on every refresh.
+    entry.async_on_unload(
+        coordinator.async_add_listener(
+            lambda: async_dispatcher_send(hass, SIGNAL_IDENTITIES_UPDATED)
+        )
+    )
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Listen for options flow changes.
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
+    async_dispatcher_send(hass, SIGNAL_IDENTITIES_UPDATED)
     return True
 
 
@@ -64,5 +77,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         hass.data[DOMAIN].pop(entry.entry_id)
+        async_dispatcher_send(hass, SIGNAL_IDENTITIES_UPDATED)
 
     return unload_ok

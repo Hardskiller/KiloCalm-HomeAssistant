@@ -1,13 +1,27 @@
 """Constants for the KiloCalm integration."""
 
+import json
 import logging
+from pathlib import Path
 
 DOMAIN = "kilocalm"
 LOGGER = logging.getLogger(__package__)
 
+# Keep the frontend cache-busting query in sync with the manifest without a
+# second hard-coded version string.
+VERSION: str = json.loads(
+    (Path(__file__).parent / "manifest.json").read_text(encoding="utf-8")
+)["version"]
+
 CONF_API_KEY = "api_key"
 CONF_ENVIRONMENT = "environment"
 CONF_QR_CODE = "qr_code"
+CONF_PERSON_ENTITY = "person_entity"
+CONF_VISIBLE_TO = "visible_to"
+
+# Dispatcher signal: a coordinator refreshed, so identity subscribers should
+# push a fresh payload.
+SIGNAL_IDENTITIES_UPDATED = f"{DOMAIN}_identities_updated"
 
 ENV_PRODUCTION = "Production"
 ENV_DEVELOPMENT = "Development"

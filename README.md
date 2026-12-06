@@ -1,13 +1,13 @@
 # KiloCalm Home Assistant Integration
 
-![Version](https://img.shields.io/badge/version-v0.0.4-blue)
+![Version](https://img.shields.io/badge/version-v0.0.5-blue)
 ![HACS](https://img.shields.io/badge/HACS-Custom_Component-orange)
 ![Home Assistant](https://img.shields.io/badge/Home_Assistant-%E2%89%A52024.11.0-blueviolet)
 
 Official Home Assistant integration for **KiloCalm** — nutrition, water, weight,
 and fasting (TRE) data, plus actions to log water and weight from automations.
 
-> **Beta notice (v0.0.4):** The Production API is currently frozen. The
+> **Beta notice (v0.0.5):** The Production API is currently frozen. The
 > integration therefore defaults to the **Development** environment. The
 > environment selector remains available and can be switched back to
 > Production without a code change once the Production API is live again.
@@ -16,15 +16,22 @@ and fasting (TRE) data, plus actions to log water and weight from automations.
 
 - **Sensors:** water today, latest weight, 7-day weight tendency, calories,
   protein, carbs, fat, and the start time of the active fasting session.
+- **Base identity:** a profile sensor with gender, height, weight, body-fat
+  percentage, goal type, activity level, and targets, plus calorie, protein,
+  and water goal sensors for automations.
 - **Switch:** start and end the fasting (TRE) session.
 - **Services:** `kilocalm.log_water` and `kilocalm.log_weight`.
 - **Multi-account ready:** services can target a device or config entry. With a
   single account, the target can be omitted.
-- **Options flow:** update the API key or environment later.
+- **Multi-user ready:** link each account to a Home Assistant person and share
+  identities with additional people for per-user dashboards.
+- **Options flow:** update the API key or environment, person link, and
+  visibility later.
 - **Languages:** English and German.
-- **Dashboards:** ready-to-use Lovelace YAML templates in `lovelace/`.
+- **Dashboards:** identity card, dashboard strategy, and ready-to-use
+  Lovelace YAML templates in `lovelace/`.
 
-Not included in v0.0.4: meal logging, points/levels, and fasting streak
+Not included in v0.0.5: meal logging, points/levels, and fasting streak
 sensors. The API does not expose those values for Home Assistant yet.
 
 ## Installation via HACS (custom repository)
@@ -69,6 +76,59 @@ data:
 than one account exists and no target is given, the service fails with a clear
 validation error.
 
+## Identity card
+
+The integration ships the `custom:kilocalm-identities-card` Lovelace card and
+registers it automatically. Add it to any dashboard:
+
+```yaml
+type: custom:kilocalm-identities-card
+title: Basisidentitäten
+layout: compact        # compact | detailed
+columns: auto          # auto | 1 | 2 | 3 | 4
+mode: list             # list | current_user
+identities:            # optional; default: all accounts
+  - <user_id>
+  - <entry_id>
+```
+
+- `mode: current_user` shows only the identity linked to the logged-in Home
+  Assistant user.
+- `identities` accepts the stable `user_id` or the `config_entry_id`; the visual
+  editor writes `user_id`.
+- `compact` shows avatar, name, weight, body-fat percentage, and goal chips.
+  `detailed` adds the full profile, targets, and today's values.
+- Clicking a tile opens a detail dialog.
+- Accounts without profile data are marked as **Demo**.
+
+## Dashboard strategy
+
+Create a dashboard from the `custom:kilocalm-identities` strategy:
+
+```yaml
+strategy:
+  type: custom:kilocalm-identities
+  title: KiloCalm
+  # optional:
+  identities:
+    - <user_id>
+    - <entry_id>
+  layout: compact        # compact | detailed
+  columns: auto          # auto | 1 | 2 | 3 | 4
+```
+
+The strategy generates an **Overview** view with the compact card and one
+**view per identity** with the detailed profile plus macros, fasting, water,
+and weight for that account. Views are generated per logged-in user, so
+non-admins only get their own or shared identities.
+
+On Home Assistant 2026.5+ the strategy also appears in the new dashboard
+dialog. On older versions, add the YAML block above in raw dashboard
+configuration mode.
+
+For a purely personal dashboard, create a second dashboard with the same
+strategy and list only your own identity under `identities`.
+
 ## Lovelace dashboards
 
 The `lovelace/` directory contains templates for macros, fasting, and
@@ -109,7 +169,7 @@ Offizielle Home Assistant Integration für **KiloCalm** – Ernährung, Wasser,
 Gewicht und Fasten (TRE), inklusive Aktionen zum Eintragen von Wasser und
 Gewicht aus Automationen.
 
-> **Beta-Hinweis (v0.0.4):** Die Production-API ist derzeit eingefroren. Die
+> **Beta-Hinweis (v0.0.5):** Die Production-API ist derzeit eingefroren. Die
 > Integration nutzt deshalb standardmäßig die **Development**-Umgebung. Die
 > Umgebungsauswahl bleibt erhalten und kann später ohne Codeänderung wieder
 > auf Production gestellt werden.
@@ -126,7 +186,7 @@ Gewicht aus Automationen.
 - **Sprachen:** Deutsch und Englisch.
 - **Dashboards:** fertige Lovelace-YAML-Vorlagen im Ordner `lovelace/`.
 
-In v0.0.4 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
+In v0.0.5 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
 Fasten-Streak-Sensoren. Diese Werte stellt die API für Home Assistant noch
 nicht bereit.
 

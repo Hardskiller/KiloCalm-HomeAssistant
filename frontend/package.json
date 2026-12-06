@@ -1,0 +1,22 @@
+{
+  "name": "kilocalm-identities-card",
+  "version": "0.0.5",
+  "private": true,
+  "type": "module",
+  "description": "KiloCalm base identities Lovelace card and dashboard strategy",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lit": "^3.3.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12",
+    "vitest": "^5.1.2"
+  }
+}

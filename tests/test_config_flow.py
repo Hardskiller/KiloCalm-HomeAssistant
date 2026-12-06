@@ -21,7 +21,9 @@ from custom_components.kilocalm.const import (
     API_BASE_URL_PROD,
     CONF_API_KEY,
     CONF_ENVIRONMENT,
+    CONF_PERSON_ENTITY,
     CONF_QR_CODE,
+    CONF_VISIBLE_TO,
     DOMAIN,
     ENV_DEVELOPMENT,
     ENV_PRODUCTION,
@@ -331,3 +333,25 @@ async def test_options_flow_updates_data(hass, aioclient_mock):
 
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_API_KEY] == new_key
+
+
+async def test_options_flow_stores_person_and_visibility(hass, aioclient_mock):
+    """The person link and share list are stored in entry options."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    aioclient_mock.get(SUMMARY_URL, json={"user_id": USER_ID})
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            CONF_API_KEY: _api_key(),
+            CONF_ENVIRONMENT: ENV_DEVELOPMENT,
+            CONF_PERSON_ENTITY: "person.john",
+            CONF_VISIBLE_TO: ["person.jane"],
+        },
+    )
+
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_PERSON_ENTITY] == "person.john"
+    assert entry.options[CONF_VISIBLE_TO] == ["person.jane"]
