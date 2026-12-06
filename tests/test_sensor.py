@@ -45,6 +45,7 @@ def _setup(hass):
     coordinator = KiloCalmDataUpdateCoordinator(hass, entry)
     coordinator.data = {
         "user_id": "user-1",
+        "date": "2026-12-07",
         "water": {"today_ml": 750},
         "weight": {
             "latest_kg": 80.5,
@@ -174,6 +175,26 @@ async def test_weight_attributes(hass):
     assert KiloCalmWeightSensor(coordinator, entry).extra_state_attributes == {
         "measured_at": "2026-12-05T08:00:00+00:00"
     }
+
+
+async def test_daily_sensors_expose_local_date(hass):
+    """Water and macro sensors show the local day of the summary."""
+    entry, coordinator = _setup(hass)
+
+    for sensor_cls in (
+        KiloCalmWaterSensor,
+        KiloCalmCaloriesSensor,
+        KiloCalmProteinSensor,
+        KiloCalmCarbsSensor,
+        KiloCalmFatSensor,
+    ):
+        assert sensor_cls(coordinator, entry).extra_state_attributes == {
+            "date": "2026-12-07"
+        }
+
+    assert "date" not in KiloCalmWeightSensor(
+        coordinator, entry
+    ).extra_state_attributes
 
 
 async def test_fasting_sensor_returns_timezone_aware_datetime(hass):

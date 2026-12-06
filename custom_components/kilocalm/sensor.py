@@ -76,7 +76,17 @@ class KiloCalmSensorBase(CoordinatorEntity, SensorEntity):
         self._attr_device_info = _device_info(entry)
 
 
-class KiloCalmWaterSensor(KiloCalmSensorBase):
+class _DailyDateSensorMixin:
+    """Expose the local day of the daily summary."""
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the local calendar day of the summary."""
+        date = (self.coordinator.data or {}).get("date")
+        return {"date": date} if isinstance(date, str) and date else {}
+
+
+class KiloCalmWaterSensor(_DailyDateSensorMixin, KiloCalmSensorBase):
     """Representation of a KiloCalm water sensor."""
 
     _attr_translation_key = "water_today"
@@ -160,7 +170,7 @@ class KiloCalmWeightTendencySensor(KiloCalmSensorBase):
         return self.coordinator.data.get("weight", {}).get("tendency_7d_kg")
 
 
-class KiloCalmCaloriesSensor(KiloCalmSensorBase):
+class KiloCalmCaloriesSensor(_DailyDateSensorMixin, KiloCalmSensorBase):
     """Representation of a KiloCalm calories sensor."""
 
     _attr_translation_key = "calories_today"
@@ -184,7 +194,7 @@ class KiloCalmCaloriesSensor(KiloCalmSensorBase):
         return self.coordinator.data.get("macros", {}).get("calories_kcal")
 
 
-class KiloCalmProteinSensor(KiloCalmSensorBase):
+class KiloCalmProteinSensor(_DailyDateSensorMixin, KiloCalmSensorBase):
     """Representation of a KiloCalm protein sensor."""
 
     _attr_translation_key = "protein_today"
@@ -209,7 +219,7 @@ class KiloCalmProteinSensor(KiloCalmSensorBase):
         return self.coordinator.data.get("macros", {}).get("protein_g")
 
 
-class KiloCalmCarbsSensor(KiloCalmSensorBase):
+class KiloCalmCarbsSensor(_DailyDateSensorMixin, KiloCalmSensorBase):
     """Representation of a KiloCalm carbs sensor."""
 
     _attr_translation_key = "carbs_today"
@@ -234,7 +244,7 @@ class KiloCalmCarbsSensor(KiloCalmSensorBase):
         return self.coordinator.data.get("macros", {}).get("carbs_g")
 
 
-class KiloCalmFatSensor(KiloCalmSensorBase):
+class KiloCalmFatSensor(_DailyDateSensorMixin, KiloCalmSensorBase):
     """Representation of a KiloCalm fat sensor."""
 
     _attr_translation_key = "fat_today"

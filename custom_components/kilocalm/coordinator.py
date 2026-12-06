@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import timedelta
 from typing import Any
@@ -80,11 +81,19 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "Content-Type": "application/json",
         }
 
+    def _tz_params(self) -> dict[str, int]:
+        """Return the HA UTC offset for the local calendar day."""
+        offset = dt_util.now().utcoffset()
+        minutes = int(offset.total_seconds() // 60) if offset is not None else 0
+        return {"tz_offset_minutes": minutes}
+
     async def _async_request(
         self,
         method: str,
         path: str,
         payload: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+        request_timeout: int = 10,
     ) -> dict[str, Any]:
         """Make a request to the KiloCalm API and map failures to HA errors."""
         url = f"{self.base_url}{path}"
@@ -94,7 +103,8 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 url,
                 headers=self._headers(),
                 json=payload,
-                timeout=10,
+                params=params,
+                timeout=request_timeout,
             ) as response:
                 body = await response.text()
                 if response.status == 401:
@@ -161,7 +171,9 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from the KiloCalm API."""
         try:
-            data = await self._async_request("GET", "/summary")
+            data = await self._async_request(
+                "GET", "/summary", params=self._tz_params()
+            )
             user_id = data.get("user_id")
             if not isinstance(user_id, str) or not user_id:
                 raise UpdateFailed("KiloCalm API did not return a stable user_id.")
@@ -194,7 +206,67 @@ class KiloCalmDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_log_water(self, amount_ml: int) -> None:
         """Log water to KiloCalm."""
-        await self._async_request("POST", "/water", {"amount_ml": amount_ml})
+        await self._async_request(
+            "POST",
+            "/water",
+            {"amount_ml": amount_ml},
+            params=self._tz_params(),
+        )
+
+    async def async_watch(
+        self, cursor: str | None, *, timeout: int = 25
+    ) -> dict[str, Any]:
+        """Fetch one long-poll result from the API."""
+        params: dict[str, Any] = self._tz_params()
+        params["timeout"] = timeout
+        if cursor:
+            params["since"] = cursor
+        return await self._async_request(
+            "GET", "/watch", params=params, request_timeout=timeout + 10
+        )
+
+    async def async_watch_loop(self) -> None:
+        """Keep the summary in sync while the API supports /watch."""
+        cursor: str | None = None
+        backoff = 5
+        while True:
+            try:
+                result = await self.async_watch(cursor)
+            except KiloCalmAuthError as err:
+                LOGGER.error("KiloCalm live updates stopped: %s", err)
+                return
+            except KiloCalmRequestError as err:
+                LOGGER.info(
+                    "KiloCalm live updates unavailable; falling back to polling: %s",
+                    err,
+                )
+                return
+            except (
+                KiloCalmRateLimitError,
+                KiloCalmServerError,
+                KiloCalmConnectionError,
+            ) as err:
+                LOGGER.debug("KiloCalm live update failed: %s", err)
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, 60)
+                continue
+            except Exception as err:  # noqa: BLE001  # pylint: disable=broad-except
+                # Unexpected programming/parsing errors should not crash the
+                # integration; the 30-minute poll remains as a safety net.
+                LOGGER.warning("KiloCalm live updates stopped: %s", err)
+                return
+
+            backoff = 5
+            cursor = result.get("cursor") or cursor
+            summary = result.get("summary")
+            if result.get("changed") and isinstance(summary, dict):
+                # Replace the summary instead of merging it: a missing
+                # weight/tre key means the value is gone, not unchanged.
+                merged = dict(summary)
+                if self.profile is not None:
+                    merged["profile"] = self.profile
+                self._last_known_data = merged
+                self.async_set_updated_data(merged)
 
     async def async_log_weight(
         self, weight_kg: float, measured_at: str | None = None

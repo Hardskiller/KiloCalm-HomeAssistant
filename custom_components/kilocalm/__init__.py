@@ -61,6 +61,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # Keep the summary fresh while the API supports the long-poll endpoint.
+    # The task is canceled automatically when the config entry unloads; an
+    # older API without /watch returns 404 and the loop falls back to polling.
+    entry.async_create_background_task(
+        hass,
+        coordinator.async_watch_loop(),
+        f"{DOMAIN}_watch_{entry.entry_id}",
+    )
+
     # Listen for options flow changes.
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 

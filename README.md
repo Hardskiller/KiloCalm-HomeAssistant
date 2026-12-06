@@ -1,13 +1,13 @@
 # KiloCalm Home Assistant Integration
 
-![Version](https://img.shields.io/badge/version-v0.0.5-blue)
+![Version](https://img.shields.io/badge/version-v0.0.6-blue)
 ![HACS](https://img.shields.io/badge/HACS-Custom_Component-orange)
 ![Home Assistant](https://img.shields.io/badge/Home_Assistant-%E2%89%A52024.11.0-blueviolet)
 
 Official Home Assistant integration for **KiloCalm** — nutrition, water, weight,
 and fasting (TRE) data, plus actions to log water and weight from automations.
 
-> **Beta notice (v0.0.5):** The Production API is currently frozen. The
+> **Beta notice (v0.0.6):** The Production API is currently frozen. The
 > integration therefore defaults to the **Development** environment. The
 > environment selector remains available and can be switched back to
 > Production without a code change once the Production API is live again.
@@ -31,7 +31,7 @@ and fasting (TRE) data, plus actions to log water and weight from automations.
 - **Dashboards:** identity card, dashboard strategy, and ready-to-use
   Lovelace YAML templates in `lovelace/`.
 
-Not included in v0.0.5: meal logging, points/levels, and fasting streak
+Not included in v0.0.6: meal logging, points/levels, and fasting streak
 sensors. The API does not expose those values for Home Assistant yet.
 
 ## Installation via HACS (custom repository)
@@ -129,6 +129,49 @@ configuration mode.
 For a purely personal dashboard, create a second dashboard with the same
 strategy and list only your own identity under `identities`.
 
+## Data freshness and synchronization
+
+Since v0.0.6 the integration keeps a long-poll connection open and updates
+within seconds when water, macros, weight, or fasting data changes. The
+30-minute poll remains as a safety net. If the API does not provide the watch
+endpoint (older deployment), the integration automatically falls back to the
+30-minute poll. Opening a dashboard does not force a fresh API request.
+
+## Time zone and "today"
+
+Daily sensors use the Home Assistant time zone. The KiloCalm app stores entries
+on the local calendar day, so an entry at 00:05 belongs to the new day.
+
+Known issue in v0.0.5: between local midnight and 01:00 (Europe/Berlin), the
+API still uses the UTC date for the daily summary. Water and macros from that
+window can be attributed to the previous day. Fixed in v0.0.6.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| `source: unavailable` | API down or key rejected; check `/health`, the API key, and the Home Assistant log |
+| `source: fallback` | The account has no profile data; complete onboarding or profile goals in the app |
+| All sensors `unavailable` | API container down or key revoked; check the API health endpoint |
+| Card does not load | Restart Home Assistant; verify the Lovelace resource and integration version |
+| Live updates not active | Check the Home Assistant log for `/watch`; older APIs fall back to the 30-minute poll |
+| Water "missing" after midnight | Fixed in v0.0.6; upgrade if you are still on v0.0.5 |
+
+## Architecture and documentation
+
+The source of truth is the private KiloCalm monorepo
+(`packages/ha-integration`). This repository is a read-only release mirror.
+The card and strategy live in `frontend/src/`; the built bundle is committed at
+`custom_components/kilocalm/frontend/kilocalm-identities.js` and is checked by CI.
+
+Architecture, API/WS contracts, permissions, and the sync design are documented
+in the engineering repository:
+
+- `KiloCalm-Engineering/Platform/HomeAssistant.md`
+- `KiloCalm-Engineering/Features/HomeAssistant/HomeAssistant Technical Design.md`
+- `KiloCalm-Engineering/ADR/ADR-053.md`
+- `KiloCalm-Engineering/ADR/ADR-033.md` (time convention)
+
 ## Lovelace dashboards
 
 The `lovelace/` directory contains templates for macros, fasting, and
@@ -169,7 +212,7 @@ Offizielle Home Assistant Integration für **KiloCalm** – Ernährung, Wasser,
 Gewicht und Fasten (TRE), inklusive Aktionen zum Eintragen von Wasser und
 Gewicht aus Automationen.
 
-> **Beta-Hinweis (v0.0.5):** Die Production-API ist derzeit eingefroren. Die
+> **Beta-Hinweis (v0.0.6):** Die Production-API ist derzeit eingefroren. Die
 > Integration nutzt deshalb standardmäßig die **Development**-Umgebung. Die
 > Umgebungsauswahl bleibt erhalten und kann später ohne Codeänderung wieder
 > auf Production gestellt werden.
@@ -178,15 +221,22 @@ Gewicht aus Automationen.
 
 - **Sensoren:** Wasser heute, aktuelles Gewicht, Gewichtstendenz (7 Tage),
   Kalorien, Eiweiß, Kohlenhydrate, Fett und Startzeit der aktiven Essenspause.
+- **Basisidentität:** ein Profil-Sensor mit Geschlecht, Größe, Gewicht, KFA,
+  Ziel, Aktivität und Zielen, plus Kalorien-, Protein- und Wasserziel-Sensoren
+  für Automationen.
 - **Schalter:** Essenspause starten und beenden.
 - **Dienste:** `kilocalm.log_water` und `kilocalm.log_weight`.
 - **Multi-Account:** Dienste können auf ein Gerät oder einen Config-Eintrag
   zielen. Bei nur einem Konto kann das Ziel entfallen.
-- **Options-Flow:** API-Key oder Umgebung nachträglich ändern.
+- **Multi-User:** jedes Konto mit einer Home-Assistant-Person verknüpfen und
+  für weitere Personen freigeben (pro-User-Dashboards).
+- **Options-Flow:** API-Key, Umgebung, Person-Verknüpfung und Sichtbarkeit
+  nachträglich ändern.
 - **Sprachen:** Deutsch und Englisch.
-- **Dashboards:** fertige Lovelace-YAML-Vorlagen im Ordner `lovelace/`.
+- **Dashboards:** Identitätskarte, Dashboard-Strategy und fertige
+  Lovelace-YAML-Vorlagen im Ordner `lovelace/`.
 
-In v0.0.5 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
+In v0.0.6 nicht enthalten: Mahlzeiten-Logging, Punkte/Level und
 Fasten-Streak-Sensoren. Diese Werte stellt die API für Home Assistant noch
 nicht bereit.
 
@@ -232,6 +282,102 @@ data:
 
 Alternativ ist `config_entry_id` möglich. Gibt es mehrere Konten und kein Ziel,
 schlägt der Dienst mit einer klaren Validierungsfehlermeldung fehl.
+
+## Identitätskarte
+
+Die Integration liefert die Lovelace-Karte `custom:kilocalm-identities-card`
+mit und registriert sie automatisch:
+
+```yaml
+type: custom:kilocalm-identities-card
+title: Basisidentitäten
+layout: compact        # compact | detailed
+columns: auto          # auto | 1 | 2 | 3 | 4
+mode: list             # list | current_user
+identities:            # optional; Standard: alle sichtbaren Konten
+  - <user_id>
+  - <entry_id>
+```
+
+- `mode: current_user` zeigt nur die Identität, die mit dem angemeldeten
+  Home-Assistant-Benutzer verknüpft ist.
+- `identities` akzeptiert `user_id` oder `config_entry_id`; der visuelle Editor
+  schreibt `user_id`.
+- `compact` zeigt Avatar, Name, Gewicht, KFA und Ziel-Chips. `detailed` ergänzt
+  Profil, Ziele und die heutigen Werte.
+- Ein Klick auf eine Kachel öffnet den Detail-Dialog.
+- Konten ohne Profildaten sind als **Demo** markiert.
+
+## Dashboard-Strategy
+
+Erzeuge ein Dashboard aus der Strategy `custom:kilocalm-identities`:
+
+```yaml
+strategy:
+  type: custom:kilocalm-identities
+  title: KiloCalm
+  # optional:
+  identities:
+    - <user_id>
+    - <entry_id>
+  layout: compact        # compact | detailed
+  columns: auto          # auto | 1 | 2 | 3 | 4
+```
+
+Die Strategy erzeugt eine **Übersicht** mit der kompakten Karte und eine
+**View pro Identität** mit detailliertem Profil sowie Makros, Essenspause,
+Wasser und Gewicht. Die Views werden pro angemeldetem Benutzer erzeugt;
+Nicht-Admins erhalten nur ihre eigene oder freigegebene Identitäten.
+
+Für ein rein persönliches Dashboard lege ein zweites Dashboard mit derselben
+Strategy an und liste unter `identities` nur die eigene Identität.
+
+## Datenaktualität und Synchronisierung
+
+Seit v0.0.6 hält die Integration eine Long-Poll-Verbindung offen und
+aktualisiert innerhalb von Sekunden, wenn sich Wasser, Makros, Gewicht oder
+Essenspause ändern. Der 30-Minuten-Poll bleibt als Sicherheitsnetz. Fehlt der
+Watch-Endpunkt (ältere API), fällt die Integration automatisch auf den
+30-Minuten-Poll zurück. Das Öffnen eines Dashboards erzwingt keinen frischen
+API-Abruf.
+
+## Zeitzone und „heute“
+
+Die Tagessensoren verwenden die Zeitzone von Home Assistant. Die KiloCalm-App
+speichert Einträge am lokalen Kalendertag; ein Eintrag um 00:05 gehört also zum
+neuen Tag.
+
+Bekanntes Problem in v0.0.5: Zwischen lokalem Mitternacht und 01:00 Uhr
+(Europe/Berlin) verwendet die API für die Tageszusammenfassung noch das
+UTC-Datum. Wasser und Makros aus diesem Fenster können dem Vortag zugeordnet
+werden. Behoben in v0.0.6.
+
+## Fehlerbehebung
+
+| Symptom | Prüfung |
+|---|---|
+| `source: unavailable` | API nicht erreichbar oder Key abgelehnt; `/health`, API-Key und HA-Log prüfen |
+| `source: fallback` | Konto ohne Profildaten; Onboarding/Profil-Ziele in der App ausfüllen |
+| Alle Sensoren `unavailable` | API-Container down oder Key widerrufen; Health-Endpoint prüfen |
+| Karte lädt nicht | Home Assistant neu starten; Lovelace-Ressource und Integrationsversion prüfen |
+| Live-Updates nicht aktiv | HA-Log auf `/watch` prüfen; ältere APIs fallen auf den 30-Minuten-Poll zurück |
+| Wasser „fehlt“ nach Mitternacht | Behoben in v0.0.6; upgrade, falls noch v0.0.5 läuft |
+
+## Architektur und Dokumentation
+
+Die Quelle der Wahrheit ist das private KiloCalm-Monorepo
+(`packages/ha-integration`). Dieses Repository ist ein Read-only-Release-Spiegel.
+Karte und Strategy liegen in `frontend/src/`; der gebaute Bundle ist unter
+`custom_components/kilocalm/frontend/kilocalm-identities.js` eingecheckt und wird
+von der CI geprüft.
+
+Architektur, API-/WS-Verträge, Berechtigungen und das Sync-Design stehen im
+Engineering-Repository:
+
+- `KiloCalm-Engineering/Platform/HomeAssistant.md`
+- `KiloCalm-Engineering/Features/HomeAssistant/HomeAssistant Technical Design.md`
+- `KiloCalm-Engineering/ADR/ADR-053.md`
+- `KiloCalm-Engineering/ADR/ADR-033.md` (Zeitkonvention)
 
 ## Lovelace-Dashboards
 

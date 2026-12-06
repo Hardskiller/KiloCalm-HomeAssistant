@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import aiohttp
 import pytest
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.kilocalm.const import (
@@ -69,6 +72,24 @@ async def test_refresh_sets_data_and_user_id(hass, aioclient_mock):
     assert coordinator.user_id == USER_ID
     assert coordinator.data["water"]["today_ml"] == 750
     assert coordinator.profile["display_name"] == "John"
+
+
+async def test_summary_sends_local_offset(hass, aioclient_mock):
+    """The summary request carries the current HA UTC offset."""
+    original = dt_util.get_default_time_zone()
+    dt_util.set_default_time_zone(ZoneInfo("Europe/Berlin"))
+    try:
+        aioclient_mock.get(SUMMARY_URL, json={"user_id": USER_ID})
+        aioclient_mock.get(PROFILE_URL, json={"user_id": USER_ID})
+        coordinator = _coordinator(hass)
+
+        await coordinator.async_refresh()
+
+        summary_url = aioclient_mock.mock_calls[0][1]
+        expected = int(dt_util.now().utcoffset().total_seconds() // 60)
+        assert summary_url.query["tz_offset_minutes"] == str(expected)
+    finally:
+        dt_util.set_default_time_zone(original)
 
 
 async def test_refresh_tolerates_a_missing_profile_endpoint(hass, aioclient_mock):
@@ -177,8 +198,25 @@ async def test_log_water_posts_canonical_payload(hass, aioclient_mock):
     await coordinator.async_log_water(250)
 
     _, url, data, _ = aioclient_mock.mock_calls[-1]
-    assert str(url) == f"{API_BASE_URL_DEV}/water"
+    assert str(url).split("?")[0] == f"{API_BASE_URL_DEV}/water"
     assert data == {"amount_ml": 250}
+
+
+async def test_log_water_sends_local_offset(hass, aioclient_mock):
+    """Water writes carry the current HA UTC offset for the local day."""
+    original = dt_util.get_default_time_zone()
+    dt_util.set_default_time_zone(ZoneInfo("Europe/Berlin"))
+    try:
+        aioclient_mock.post(f"{API_BASE_URL_DEV}/water", json={"success": True})
+        coordinator = _coordinator(hass)
+
+        await coordinator.async_log_water(250)
+
+        url = aioclient_mock.mock_calls[-1][1]
+        expected = int(dt_util.now().utcoffset().total_seconds() // 60)
+        assert url.query["tz_offset_minutes"] == str(expected)
+    finally:
+        dt_util.set_default_time_zone(original)
 
 
 async def test_log_weight_posts_canonical_payload(hass, aioclient_mock):
@@ -237,3 +275,68 @@ async def test_connection_error_mapping(hass, aioclient_mock):
 
     with pytest.raises(KiloCalmConnectionError):
         await coordinator._async_request("GET", "/summary")
+
+
+async def test_watch_request_includes_cursor_and_timeout(hass, aioclient_mock):
+    """The watch request carries the cursor, timeout and local offset."""
+    aioclient_mock.get(
+        f"{API_BASE_URL_DEV}/watch",
+        json={"changed": False, "cursor": "c2"},
+    )
+    coordinator = _coordinator(hass)
+
+    result = await coordinator.async_watch("c1", timeout=7)
+
+    url = aioclient_mock.mock_calls[-1][1]
+    assert url.query["since"] == "c1"
+    assert url.query["timeout"] == "7"
+    assert "tz_offset_minutes" in url.query
+    assert result["cursor"] == "c2"
+
+
+async def test_watch_loop_updates_data(hass):
+    """A changed watch payload is merged into the coordinator."""
+    coordinator = _coordinator(hass)
+    coordinator.data = {
+        "user_id": USER_ID,
+        "water": {"today_ml": 250},
+        "weight": {"latest_kg": 80.0},
+        "profile": {"display_name": "John"},
+    }
+    coordinator.async_watch = AsyncMock(
+        side_effect=[
+            {
+                "changed": True,
+                "cursor": "c1",
+                "summary": {
+                    "user_id": USER_ID,
+                    "date": "2026-12-07",
+                    "water": {"today_ml": 500},
+                },
+            },
+            asyncio.CancelledError(),
+        ]
+    )
+
+    with pytest.raises(asyncio.CancelledError):
+        await coordinator.async_watch_loop()
+
+    assert coordinator.data["water"]["today_ml"] == 500
+    assert coordinator.data["date"] == "2026-12-07"
+    assert coordinator.data["profile"]["display_name"] == "John"
+    assert "weight" not in coordinator.data
+    assert coordinator._last_known_data["water"]["today_ml"] == 500
+
+
+async def test_watch_loop_stops_on_404(hass):
+    """An older API without /watch stops the loop and keeps polling."""
+    coordinator = _coordinator(hass)
+    coordinator.async_watch = AsyncMock(
+        side_effect=KiloCalmRequestError(
+            "KiloCalm API rejected the request: HTTP 404"
+        )
+    )
+
+    await coordinator.async_watch_loop()
+
+    coordinator.async_watch.assert_awaited_once()

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.0.6
+
+### Fixed
+
+- Daily water and macro values now use the Home Assistant local calendar day
+  instead of the UTC date. Entries between local midnight and UTC midnight are
+  no longer attributed to the previous day.
+
+### Added
+
+- Live updates: the integration keeps a long-poll connection to
+  `/api/v1/ha/watch` and updates the coordinator as soon as water, macros,
+  weight, or fasting data changes. The 30-minute poll remains as a fallback.
+- `date` attribute on the daily sensors so the local day is visible.
+- Graceful fallback to 30-minute polling when the API does not provide the
+  watch endpoint (older API deployments).
+
+### Changed
+
+- Water logged from Home Assistant uses the Home Assistant local day as well.
+
 ## 0.0.5
 
 ### Added
